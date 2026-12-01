@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>计算器</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --card: #1a1d27;
+    --key: #262a38;
+    --key-hover: #2f3446;
+    --accent: #ff9f43;
+    --accent-strong: #ff7a1a;
+    --text: #f4f6fb;
+    --muted: #8b90a3;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(1200px 800px at 50% -10%, #232838 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    padding: 24px;
+  }
+  .calc {
+    width: min(100%, 360px);
+    background: var(--card);
+    border: 1px solid rgba(255, 255, 255, .06);
+    border-radius: 28px;
+    padding: 20px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .55);
+  }
+  .display {
+    min-height: 118px;
+    padding: 14px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 8px;
+    text-align: right;
+    overflow: hidden;
+  }
+  .display__expression {
+    min-height: 20px;
+    color: var(--muted);
+    font-size: 14px;
+    letter-spacing: .02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .display__value {
+    font-size: clamp(34px, 9vw, 50px);
+    font-weight: 300;
+    line-height: 1.1;
+    letter-spacing: -.02em;
+    white-space: nowrap;
+    transition: font-size .12s;
+  }
+  .display__value.is-long { font-size: clamp(26px, 7vw, 34px); }
+  .display__value.is-wider { font-size: clamp(20px, 5.5vw, 26px); }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .key {
+    appearance: none;
+    height: 64px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--key);
+    color: var(--text);
+    font: inherit;
+    font-size: 22px;
+    cursor: pointer;
+    transition: background .15s, transform .06s;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .key:hover { background: var(--key-hover); }
+  .key:active { transform: scale(.96); }
+  .key--op { color: var(--accent); font-size: 24px; font-weight: 500; }
+  .key--fn { color: var(--accent); font-size: 19px; }
+  .key--equals {
+    background: linear-gradient(160deg, var(--accent) 0%, var(--accent-strong) 100%);
+    color: #1a1206;
+    font-weight: 700;
+  }
+  .key--equals:hover { background: linear-gradient(160deg, #ffb063 0%, #ff8b33 100%); }
+  @media (max-width: 380px) { .key { height: 58px; } }
+</style>
+</head>
+<body>
+  <main class="calc" aria-label="计算器">
+    <div class="display">
+      <div class="display__expression" id="expression" aria-hidden="true">&nbsp;</div>
+      <div class="display__value" id="value" role="status" aria-live="polite">0</div>
+    </div>
+    <div class="keys" id="keys">
+      <button class="key key--fn" type="button" data-action="clear">C</button>
+      <button class="key key--fn" type="button" data-action="backspace" aria-label="退格">⌫</button>
+      <button class="key key--fn" type="button" data-action="percent" aria-label="百分比">%</button>
+      <button class="key key--op" type="button" data-action="operator" data-value="/" aria-label="除">÷</button>
+
+      <button class="key" type="button" data-action="digit" data-value="7">7</button>
+      <button class="key" type="button" data-action="digit" data-value="8">8</button>
+      <button class="key" type="button" data-action="digit" data-value="9">9</button>
+      <button class="key key--op" type="button" data-action="operator" data-value="*" aria-label="乘">×</button>
+
+      <button class="key" type="button" data-action="digit" data-value="4">4</button>
+      <button class="key" type="button" data-action="digit" data-value="5">5</button>
+      <button class="key" type="button" data-action="digit" data-value="6">6</button>
+      <button class="key key--op" type="button" data-action="operator" data-value="-" aria-label="减">−</button>
+
+      <button class="key" type="button" data-action="digit" data-value="1">1</button>
+      <button class="key" type="button" data-action="digit" data-value="2">2</button>
+      <button class="key" type="button" data-action="digit" data-value="3">3</button>
+      <button class="key key--op" type="button" data-action="operator" data-value="+" aria-label="加">+</button>
+
+      <button class="key key--fn" type="button" data-action="negate" aria-label="正负号">±</button>
+      <button class="key" type="button" data-action="digit" data-value="0">0</button>
+      <button class="key" type="button" data-action="dot" aria-label="小数点">.</button>
+      <button class="key key--equals" type="button" data-action="equals" aria-label="等于">=</button>
+    </div>
+  </main>
+  <noscript>此计算器需要启用 JavaScript。</noscript>
+
+<script>
+(() => {
+  'use strict';
+
+  const displayValue = document.getElementById('value');
+  const displayExpression = document.getElementById('expression');
+  const keys = document.getElementById('keys');
+
+  const SYMBOL = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+  const MAX_INPUT_DIGITS = 12;
+
+  const state = {
+    current: '0',
+    accumulator: null,
+    pendingOp: null,
+    overwrite: true,
+    lastOp: null,
+    lastOperand: null,
+    expression: '',
+    error: false,
+  };
+
+  function apply(a, b, op) {
+    switch (op) {
+      case '+': return a + b;
+      case '-': return a - b;
+      case '*': return a * b;
+      case '/': return b === 0 ? NaN : a / b;
+      default: return NaN;
+    }
+  }
+
+  function format(n) {
+    if (!Number.isFinite(n)) return 'Error';
+    const abs = Math.abs(n);
+    if (abs !== 0 && (abs >= 1e15 || abs < 1e-9)) {
+      return n.toExponential(8).replace(/\.?0+e/, 'e');
+    }
+    return String(Number.parseFloat(n.toPrecision(12)));
+  }
+
+  function reset() {
+    state.current = '0';
+    state.accumulator = null;
+    state.pendingOp = null;
+    state.overwrite = true;
+    state.lastOp = null;
+    state.lastOperand = null;
+    state.expression = '';
+    state.error = false;
+  }
+
+  function setError() {
+    reset();
+    state.error = true;
+    state.current = 'Error';
+  }
+
+  function render() {
+    displayValue.textContent = state.current;
+    displayExpression.textContent = state.expression || '\u00A0';
+    displayValue.classList.toggle('is-long', state.current.length > 9);
+    displayValue.classList.toggle('is-wider', state.current.length > 13);
+  }
+
+  function inputDigit(digit) {
+    if (state.error) reset();
+    if (state.overwrite) {
+      if (state.pendingOp === null) state.expression = '';
+      state.current = digit;
+      state.overwrite = false;
+    } else {
+      if (state.current.replace(/[^0-9]/g, '').length >= MAX_INPUT_DIGITS) return;
+      state.current = state.current === '0' ? digit : state.current + digit;
+    }
+    render();
+  }
+
+  function inputDot() {
+    if (state.error) reset();
+    if (state.overwrite) {
+      if (state.pendingOp === null) state.expression = '';
+      state.current = '0.';
+      state.overwrite = false;
+    } else if (!state.current.includes('.')) {
+      state.current += '.';
+    }
+    render();
+  }
+
+  function inputOperator(op) {
+    if (state.error) return;
+    if (state.pendingOp !== null && !state.overwrite) {
+      const result = apply(state.accumulator, Number(state.current), state.pendingOp);
+      if (!Number.isFinite(result)) {
+        setError();
+        render();
+        return;
+      }
+      state.accumulator = result;
+      state.current = format(result);
+    } else if (state.accumulator === null) {
+      state.accumulator = Number(state.current);
+    }
+    state.pendingOp = op;
+    state.overwrite = true;
+    state.lastOp = null;
+    state.expression = `${format(state.accumulator)} ${SYMBOL[op]}`;
+    render();
+  }
+
+  function inputEquals() {
+    if (state.error) return;
+    if (state.pendingOp === null) {
+      if (state.lastOp === null) return;
+      const left = Number(state.current);
+      const result = apply(left, state.lastOperand, state.lastOp);
+      state.expression = `${format(left)} ${SYMBOL[state.lastOp]} ${format(state.lastOperand)} =`;
+      state.overwrite = true;
+      if (!Number.isFinite(result)) {
+        setError();
+        render();
+        return;
+      }
+      state.current = format(result);
+      render();
+      return;
+    }
+    const operand = Number(state.current);
+    const result = apply(state.accumulator, operand, state.pendingOp);
+    state.expression = `${format(state.accumulator)} ${SYMBOL[state.pendingOp]} ${format(operand)} =`;
+    state.lastOp = state.pendingOp;
+    state.lastOperand = operand;
+    state.pendingOp = null;
+    state.accumulator = null;
+    state.overwrite = true;
+    if (!Number.isFinite(result)) {
+      setError();
+      render();
+      return;
+    }
+    state.current = format(result);
+    render();
+  }
+
+  function percent() {
+    if (state.error) return;
+    state.current = format(Number(state.current) / 100);
+    state.overwrite = true;
+    render();
+  }
+
+  function negate() {
+    if (state.error) return;
+    if (state.overwrite) {
+      state.current = format(-Number(state.current));
+    } else if (state.current.startsWith('-')) {
+      state.current = state.current.slice(1);
+    } else if (state.current !== '0') {
+      state.current = '-' + state.current;
+    }
+    render();
+  }
+
+  function backspace() {
+    if (state.error) {
+      reset();
+      render();
+      return;
+    }
+    if (state.overwrite) {
+      state.current = '0';
+      render();
+      return;
+    }
+    const next = state.current.slice(0, -1);
+    state.current = next === '' || next === '-' ? '0' : next;
+    render();
+  }
+
+  function handle(action, value) {
+    switch (action) {
+      case 'digit': inputDigit(value); break;
+      case 'dot': inputDot(); break;
+      case 'operator': inputOperator(value); break;
+      case 'equals': inputEquals(); break;
+      case 'clear': reset(); render(); break;
+      case 'backspace': backspace(); break;
+      case 'negate': negate(); break;
+      case 'percent': percent(); break;
+    }
+  }
+
+  keys.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    handle(button.dataset.action, button.dataset.value);
+  });
+
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key;
+    let handled = true;
+    if (/^[0-9]$/.test(key)) inputDigit(key);
+    else if (key === '.' || key === ',') inputDot();
+    else if (key === '+' || key === '-') inputOperator(key);
+    else if (key === '*' || key === 'x' || key === 'X') inputOperator('*');
+    else if (key === '/') inputOperator('/');
+    else if (key === 'Enter' || key === '=') inputEquals();
+    else if (key === 'Backspace') backspace();
+    else if (key === 'Escape' || key === 'Delete' || key === 'c' || key === 'C') {
+      reset();
+      render();
+    } else if (key === '%') percent();
+    else handled = false;
+    if (handled) event.preventDefault();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
