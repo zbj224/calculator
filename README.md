@@ -2,6 +2,8 @@
 
 一个零依赖的单文件网页计算器，打开 `index.html` 即可使用。
 
+在线演示：https://zbj224.github.io/calculator/
+
 ## 功能
 
 - 四则运算、连续运算、重复按 `=` 复用上一次运算
@@ -33,5 +35,6 @@ node scripts/test-calculator.mjs
 ```
 index.html                     应用全部内容（HTML + CSS + JS）
 scripts/test-calculator.mjs    冒烟测试（Node 内联脚本 + DOM 桩）
-.github/workflows/ci.yml       GitHub Actions：push main / pull_request 触发
+.github/workflows/ci.yml       GitHub Actions：测试（push main / pull_request）
+.github/workflows/pages.yml    GitHub Actions：发布到 GitHub Pages（push main）
 ```
