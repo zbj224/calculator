@@ -19,8 +19,18 @@
 npx serve .
 ```
 
+## 测试
+
+CI 会执行无依赖的冒烟测试，本地同样可跑：
+
+```bash
+node scripts/test-calculator.mjs
+```
+
 ## 结构
 
 ```
-index.html   应用全部内容（HTML + CSS + JS）
+index.html                     应用全部内容（HTML + CSS + JS）
+scripts/test-calculator.mjs    冒烟测试（Node 内联脚本 + DOM 桩）
+.github/workflows/ci.yml       GitHub Actions：push main / pull_request 触发
 ```
