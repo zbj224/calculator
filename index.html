@@ -104,6 +104,11 @@
       <div class="display__value" id="value" role="status" aria-live="polite">0</div>
     </div>
     <div class="keys" id="keys">
+      <button class="key key--fn" type="button" data-action="sqrt" aria-label="平方根">√</button>
+      <button class="key key--fn" type="button" data-action="square" aria-label="平方">x²</button>
+      <button class="key key--fn" type="button" data-action="reciprocal" aria-label="倒数">1/x</button>
+      <button class="key key--fn" type="button" data-action="ans" aria-label="上次结果">ANS</button>
+
       <button class="key key--fn" type="button" data-action="clear">C</button>
       <button class="key key--fn" type="button" data-action="backspace" aria-label="退格">⌫</button>
       <button class="key key--fn" type="button" data-action="percent" aria-label="百分比">%</button>
@@ -152,6 +157,7 @@
     lastOperand: null,
     expression: '',
     error: false,
+    lastResult: null,
   };
 
   function apply(a, b, op) {
@@ -257,6 +263,7 @@
         return;
       }
       state.current = format(result);
+      state.lastResult = result;
       render();
       return;
     }
@@ -274,12 +281,37 @@
       return;
     }
     state.current = format(result);
+    state.lastResult = result;
     render();
   }
 
   function percent() {
     if (state.error) return;
     state.current = format(Number(state.current) / 100);
+    state.overwrite = true;
+    render();
+  }
+
+  function unary(expression, transform) {
+    if (state.error) return;
+    const before = Number(state.current);
+    const result = transform(before);
+    if (!Number.isFinite(result)) {
+      setError();
+      render();
+      return;
+    }
+    state.current = format(result);
+    state.overwrite = true;
+    state.expression = expression(format(before));
+    render();
+  }
+
+  function answer() {
+    if (state.lastResult === null) return;
+    if (state.error) reset();
+    state.current = format(state.lastResult);
+    state.expression = '';
     state.overwrite = true;
     render();
   }
@@ -322,6 +354,10 @@
       case 'backspace': backspace(); break;
       case 'negate': negate(); break;
       case 'percent': percent(); break;
+      case 'sqrt': unary((x) => `√(${x})`, Math.sqrt); break;
+      case 'square': unary((x) => `(${x})²`, (x) => x * x); break;
+      case 'reciprocal': unary((x) => `1/(${x})`, (x) => 1 / x); break;
+      case 'ans': answer(); break;
     }
   }
 
