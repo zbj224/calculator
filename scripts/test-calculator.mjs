@@ -113,6 +113,41 @@ const cases = [
     key('2');
     key('Enter');
   }, '4'],
+
+  ['平方根 √9 = 3', () => {
+    click('clear');
+    key('9');
+    click('sqrt');
+  }, '3'],
+
+  ['平方 9² = 81', () => {
+    click('clear');
+    key('9');
+    click('square');
+  }, '81'],
+
+  ['倒数 1/0 = Error', () => {
+    click('clear');
+    key('0');
+    click('reciprocal');
+  }, 'Error'],
+
+  ['负数开方显示 Error', () => {
+    click('clear');
+    key('9');
+    click('negate');
+    click('sqrt');
+  }, 'Error'],
+
+  ['ANS 取回上次结果', () => {
+    click('clear');
+    key('5');
+    click('operator', '+');
+    key('3');
+    click('equals');
+    click('clear');
+    click('ans');
+  }, '8'],
 ];
 
 for (const [name, run, expected] of cases) {
